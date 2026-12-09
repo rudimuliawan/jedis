@@ -1,0 +1,16 @@
+CompileFlags:
+  Add: [-Wall, -Wextra, -Wpedantic]
+
+Diagnostics:
+  UnusedIncludes: Strict
+
+Hover:
+  ShowAKA: Yes
+
+InlayHints:
+  Enabled: Yes
+  ParameterNames: Yes
+  DeducedTypes: Yes
+
+Completion:
+  AllScopes: Yes
