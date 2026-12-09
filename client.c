@@ -11,13 +11,17 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 
-static const size_t K_MAX_MSG = 4096;
+#define K_MAX_MSG 4096
+
+static void err_message(const char *msg) {
+    fprintf(stderr, "%s\n", msg);
+}
 
 int32_t read_full(int fd, char *buffer, size_t len) {
     while (len > 0) {
         const ssize_t rv = read(fd, buffer, len);
         if (rv <= 0) {
-            perror("read");
+            err_message("read");
             return -1;
         }
 
@@ -33,7 +37,7 @@ int32_t write_full(const int fd, const char *buffer, size_t len) {
     while (len > 0) {
         const ssize_t rv = write(fd, buffer, len);
         if (rv <= 0) {
-            perror("write");
+            err_message("write");
             return -1;
         }
 
@@ -65,14 +69,14 @@ int32_t query(const int fd, const char *message) {
     errno = 0;
     err = read_full(fd, read_buffer, 4);
     if (err) {
-        perror(errno == 0 ? "EOF" : "read() error");
+        err_message(errno == 0 ? "EOF" : "read() error");
         return -1;
     }
 
     memcpy(&message_len, read_buffer, 4);
     err = read_full(fd, &read_buffer[4], message_len);
     if (err) {
-        perror("read");
+        err_message("read");
         return -1;
     }
 
@@ -83,7 +87,7 @@ int32_t query(const int fd, const char *message) {
 int main(void) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
-        perror("socket");
+        err_message("socket");
         return EXIT_FAILURE;
     }
 
@@ -95,22 +99,19 @@ int main(void) {
 
     const int rv = connect(fd, (struct sockaddr*) &server, sizeof(server));
     if (rv < 0) {
-        perror("connect");
+        err_message("connect");
         return EXIT_FAILURE;
     }
 
-    uint32_t err = query(fd, "Hello, from UNIX server! 1...");
-    if (err) {
-        goto L_DONE;
+    if (query(fd, "Hello, from UNIX server! 1...")) {
+        err_message("query");
+        return EXIT_FAILURE;
     }
 
-    err = query(fd, "Hello, from UNIX server! 2...");
-    if (err) {
-        goto L_DONE;
+    if (query(fd, "Hello, from UNIX server! 2...")) {
+        err_message("query");
+        return EXIT_FAILURE;
     }
-
-    L_DONE:
-        close(fd);
 
     return EXIT_SUCCESS;
 }

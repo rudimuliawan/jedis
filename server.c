@@ -7,9 +7,13 @@
 #include <netinet/in.h>
 #include <sys/errno.h>
 
-static const size_t K_MAX_MSG = 4096;
+#define K_MAX_MSG 1024
 
-static int32_t read_full(int fd, char *buff, size_t len) {
+static void err_message(const char *msg) {
+    fprintf(stderr, "%s\n", msg);
+}
+
+static int32_t read_full(const int fd, char *buff, size_t len) {
     while (len > 0) {
         const ssize_t rv = read(fd, buff, len);
         if (rv <= 0) {
@@ -44,7 +48,7 @@ int32_t one_request(const int conn_fd) {
     errno = 0;
     int32_t err = read_full(conn_fd, read_buffer, 4);
     if (err) {
-        printf(errno == 0 ? "EOF" : "read() error");
+        err_message(errno == 0 ? "EOF" : "read() error");
         return err;
     }
 
@@ -57,7 +61,7 @@ int32_t one_request(const int conn_fd) {
 
     err = read_full(conn_fd, &read_buffer[4], len);
     if (err) {
-        printf(errno == 0 ? "EOF" : "read() error");
+        err_message(errno == 0 ? "EOF" : "read() error");
         return err;
     }
 
@@ -75,7 +79,7 @@ int32_t one_request(const int conn_fd) {
 int main(void) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd == -1) {
-        perror("socket");
+        err_message("socket");
         return EXIT_FAILURE;
     }
 
@@ -88,15 +92,13 @@ int main(void) {
     server.sin_port = htons(4000);
     server.sin_addr.s_addr = htonl(INADDR_ANY);
 
-    int rv = bind(fd, (struct sockaddr*) &server, sizeof(server));
-    if (rv == -1) {
-        perror("bind");
+    if (bind(fd, (struct sockaddr*) &server, sizeof(server)) == -1) {
+        err_message("bind");
         return EXIT_FAILURE;
     }
 
-    rv = listen(fd, SOMAXCONN);
-    if (rv == -1) {
-        perror("listen");
+    if (listen(fd, SOMAXCONN) == -1) {
+        err_message("listen");
         return EXIT_FAILURE;
     }
 
@@ -110,7 +112,7 @@ int main(void) {
         }
 
         while (1) {
-            int32_t err = one_request(conn_fd);
+            const int32_t err = one_request(conn_fd);
             if (err) {
                 break;
             }
